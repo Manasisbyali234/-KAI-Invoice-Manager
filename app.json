@@ -1,0 +1,11 @@
+{
+  "expo": {
+    "name": "KAI Invoice Manager",
+    "slug": "kai-invoice-manager",
+    "version": "1.0.0",
+    "orientation": "default",
+    "userInterfaceStyle": "light",
+    "web": { "bundler": "metro", "output": "single", "favicon": "./assets/logo.png" },
+    "experiments": { "baseUrl": "" }
+  }
+}
