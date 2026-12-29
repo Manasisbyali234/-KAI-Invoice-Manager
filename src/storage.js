@@ -7,6 +7,17 @@ import defaultLogo from './logoData';
 const DATA_KEY = 'kai:data:v1';
 const AUTH_KEY = 'kai:auth:v1';
 
+const SAMPLE_ITEMS_63 = [
+  [1, '63mm HDPE Pipe With Quick Coupled', 30, 540],
+  [2, '63mm HDPE Foot Batten Assembly', 5, 314],
+  [3, 'GI Riser Pipe 3/4" Dia X 75cm Long', 5, 110],
+  [4, 'Sprinkler Nozzle IS 12232 Part I ,Brass', 5, 367],
+  [7, '63mm Quick Coupled HDPE end cap', 2, 78],
+  [5, '63mm Quick Coupled HDPE Bend', 1, 182],
+  [6, '63mm Quick Coupled HDPE PCN', 1, 178],
+  [8, '63mm Quick Coupled HDPE Tee', 1, 223],
+];
+
 const SAMPLE_ITEMS = [
   [1, '75mm HDPE Pipe With Quick Coupled', 30, 615],
   [2, '75mm HDPE Foot Batten Assembly', 5, 337],
@@ -44,9 +55,17 @@ export const freshData = () => ({
       size: '75mm',
       items: SAMPLE_ITEMS.map((i) => ({ sn: String(i[0]), desc: i[1], qty: String(i[2]), rate: String(i[3]) })),
     },
+    {
+      id: 'kit-63',
+      name: '1 HA - 63MM SPRINKLER PIPE SET',
+      hsn: '39172110',
+      size: '63mm',
+      items: SAMPLE_ITEMS_63.map((i) => ({ sn: String(i[0]), desc: i[1], qty: String(i[2]), rate: String(i[3]) })),
+    },
   ],
   snaps: {}, // kit snapshots used by past invoices, so reprints never change
   hist: [],
+  savedFarmerRecords: [], // saved drafts (no invoice number yet)
 });
 
 export async function loadData() {
@@ -54,7 +73,19 @@ export async function loadData() {
     const raw = await AsyncStorage.getItem(DATA_KEY);
     if (raw) {
       const d = JSON.parse(raw);
-      if (d && d.co && d.kits) return { ...freshData(), ...d };
+      if (d && d.co && d.kits) {
+        const merged = { ...freshData(), ...d };
+        const fullItems75 = SAMPLE_ITEMS.map((i) => ({ sn: String(i[0]), desc: i[1], qty: String(i[2]), rate: String(i[3]) }));
+        const fullItems63 = SAMPLE_ITEMS_63.map((i) => ({ sn: String(i[0]), desc: i[1], qty: String(i[2]), rate: String(i[3]) }));
+        if (!merged.kits.find((k) => k.id === 'kit-63')) {
+          merged.kits.push({ id: 'kit-63', name: '1 HA - 63MM SPRINKLER PIPE SET', hsn: '39172110', size: '63mm', items: fullItems63 });
+        }
+        merged.kits = merged.kits.map((k) =>
+          k.id === 'kit-75' ? { ...k, hsn: '39172110', items: fullItems75 } :
+          k.id === 'kit-63' ? { ...k, hsn: '39172110', items: fullItems63 } : k
+        );
+        return merged;
+      }
     }
   } catch (e) {}
   return freshData();

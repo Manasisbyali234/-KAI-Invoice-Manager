@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Image, Pressable, ScrollView, useWindowDimensions, Platform } from 'react-native';
+import { View, Image, Pressable, ScrollView, useWindowDimensions } from 'react-native';
 import { T } from './ui';
 import { colors } from '../theme';
 import { useApp } from '../store';
@@ -10,6 +10,9 @@ export const SECTIONS = [
     { key: 'new', label: 'New invoice', icon: '＋' },
     { key: 'bulk', label: 'Bulk upload', icon: '⇪' },
     { key: 'history', label: 'History', icon: '☰' },
+    { key: 'cash-receipt', label: 'Cash Receipts', icon: '🧾' },
+    { key: 'saved-history', label: 'Saved History', icon: '🗂' },
+    { key: 'invoice-history', label: 'Invoice History', icon: '📊' },
   ] },
   { group: 'Manage', items: [
     { key: 'kits', label: 'Kits and items', icon: '❖' },

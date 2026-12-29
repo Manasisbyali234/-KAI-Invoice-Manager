@@ -27,13 +27,13 @@ export default function Kits() {
       <PageHeader title="Kits and items" subtitle="Each kit is a set of goods printed on the invoice. Add other sizes such as 63mm or 90mm as new kits." right={<Button label="New kit" onPress={newKit} />} />
       <Card title="Kit">
         <Row style={{ alignItems: 'flex-end' }}>
-          <Dropdown label="Choose kit" value={kit.name} options={data.kits.map((k) => k.name)} onChange={(n) => setIdx(data.kits.findIndex((k) => k.name === n))} style={{ flexBasis: 320 }} />
-          <Button label="Delete this kit" kind="danger" onPress={() => (data.kits.length > 1 ? setDel(true) : showToast('Keep at least one kit.', 'bad'))} />
-        </Row>
-        <Row style={{ marginTop: 14 }}>
           <Field label="Kit name (printed on invoice)" value={kit.name} onChangeText={setKit('name')} style={{ flexBasis: 360 }} />
           <Field label="HSN code" value={kit.hsn} onChangeText={setKit('hsn')} />
           <Field label="Size shown in header" value={kit.size} onChangeText={setKit('size')} />
+        </Row>
+        <Row style={{ alignItems: 'flex-end', marginTop: 14 }}>
+          <Dropdown label="Choose kit" value={kit.name} options={data.kits.map((k) => k.name)} onChange={(n) => setIdx(data.kits.findIndex((k) => k.name === n))} style={{ flexBasis: 320 }} />
+          <Button label="Delete this kit" kind="danger" onPress={() => (data.kits.length > 1 ? setDel(true) : showToast('Keep at least one kit.', 'bad'))} />
         </Row>
       </Card>
       <View style={{ marginTop: 18 }}>

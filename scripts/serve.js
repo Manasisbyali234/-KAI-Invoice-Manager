@@ -1,7 +1,7 @@
 // Tiny static server for the exported web build (dist/). No internet needed.
 const http = require('http'), fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..', 'dist');
-const port = process.env.PORT || 4173;
+const port = process.env.PORT || 8081;
 const types = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json', '.map': 'application/json', '.ttf': 'font/ttf' };
 if (!fs.existsSync(root)) { console.error('Run "npm run build:web" first.'); process.exit(1); }
 http.createServer((req, res) => {

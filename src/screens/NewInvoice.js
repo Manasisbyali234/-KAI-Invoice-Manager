@@ -7,17 +7,21 @@ import { useApp } from '../store';
 import { calcInvoice, fmt } from '../calc';
 import { DOC_TYPES } from '../invoiceHtml';
 
-export default function NewInvoice() {
-  const { data, blankRec, kitByName, createInvoices, printEntries, showToast } = useApp();
+export default function NewInvoice({ savedDraft, onSaved }) {
+  const { data, blankRec, kitByName, createInvoices, printEntries, showToast, saveFarmerRecord, updateFarmerRecord } = useApp();
   const { width } = useWindowDimensions();
   const wide = width >= 1180;
-  const [rec, setRec] = useState(blankRec);
-  const [types, setTypes] = useState({ A: true, B: true, DC: true });
+  const [rec, setRec] = useState(() => savedDraft ? { ...savedDraft.rec } : blankRec());
+  const [types, setTypes] = useState(savedDraft ? { ...savedDraft.types } : { A: true, B: true, DC: true });
+  const [draftId] = useState(savedDraft ? savedDraft.id : null);
+  const [manualInv, setManualInv] = useState('');
   const set = (k) => (v) => setRec((r) => ({ ...r, [k]: v }));
   const kit = kitByName(rec.kit);
   const picked = Object.keys(DOC_TYPES).filter((t) => types[t]);
   const c = useMemo(() => calcInvoice(rec, kit, data.gst), [rec, kit, data.gst]);
-  const entry = useMemo(() => ({ rec, kit, inv: data.num.prefix + data.num.inv, dc: data.num.dc, gst: data.gst }), [rec, kit, data.num, data.gst]);
+  const autoInv = data.num.prefix + data.num.inv;
+  const resolvedInv = manualInv.trim() || autoInv;
+  const entry = useMemo(() => ({ rec, kit, inv: resolvedInv, dc: data.num.dc, gst: data.gst }), [rec, kit, resolvedInv, data.num.dc, data.gst]);
 
   const example = () =>
     setRec((r) => ({
@@ -25,11 +29,24 @@ export default function NewInvoice() {
       batch: '2026\\1\\16', eway: '1123 3128 3419', recipient: '2907210542', goi: '13307', gok: '8468',
     }));
 
+  const save = () => {
+    if (!rec.farmer.trim()) return showToast('Enter the farmer name first.', 'bad');
+    if (draftId) {
+      updateFarmerRecord(draftId, rec, types);
+      showToast('Record updated.');
+    } else {
+      saveFarmerRecord(rec, types);
+      showToast('Saved to Saved History.');
+    }
+    onSaved && onSaved();
+  };
+
   const generate = async () => {
     if (!rec.farmer.trim()) return showToast('Enter the farmer name first.', 'bad');
     if (!picked.length) return showToast('Tick at least one document to print.', 'bad');
-    const [e] = createInvoices([rec]);
+    const [e] = createInvoices([{ rec, manualInv: manualInv.trim() }]);
     setRec(blankRec());
+    setManualInv('');
     showToast(`Created ${e.inv}`);
     try { await printEntries([e], picked); } catch (err) { showToast('Saved, but the print window could not open. Reprint from History.', 'bad'); }
   };
@@ -38,7 +55,7 @@ export default function NewInvoice() {
     <View>
       <PageHeader
         title="New invoice"
-        subtitle={`This will be ${entry.inv}, delivery challan ${entry.dc}. Numbers are issued automatically when you print.`}
+        subtitle={`This will be ${resolvedInv}, delivery challan ${entry.dc}. Numbers are issued automatically when you print.`}
         right={[<Button key="e" label="Fill example" kind="secondary" onPress={example} />, <Button key="c" label="Clear" kind="secondary" onPress={() => setRec(blankRec())} />]}
       />
       <View style={{ flexDirection: wide ? 'row' : 'column', gap: 18, alignItems: 'flex-start' }}>
@@ -46,6 +63,7 @@ export default function NewInvoice() {
           <Card title="Farmer details">
             <Row>
               <Field testID="in-farmer" label="Farmer name" value={rec.farmer} onChangeText={set('farmer')} style={{ flexBasis: '100%' }} />
+              <Field label="Invoice No (optional)" value={manualInv} onChangeText={setManualInv} placeholder={autoInv} />
               <Field testID="in-fid" label="FID" value={rec.fid} onChangeText={set('fid')} />
               <Field label="Sanction no" value={rec.sanction} onChangeText={set('sanction')} />
               <Field label="Village" value={rec.village} onChangeText={set('village')} />
@@ -67,6 +85,18 @@ export default function NewInvoice() {
                   <T style={{ fontWeight: '600' }}>₹ {fmt(b)}</T>
                 </View>
               ))}
+              {c.gok > 0 && parseInt(rec.nf) > 0 ? (
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                  <T style={{ color: colors.muted }}>GOK per farmer ({rec.nf})</T>
+                  <T style={{ fontWeight: '600' }}>₹ {fmt(Math.round(c.gok / parseInt(rec.nf)))}</T>
+                </View>
+              ) : null}
+              {c.goi > 0 && parseInt(rec.nf) > 0 ? (
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                  <T style={{ color: colors.muted }}>GOI per farmer ({rec.nf})</T>
+                  <T style={{ fontWeight: '600' }}>₹ {fmt(Math.round(c.goi / parseInt(rec.nf)))}</T>
+                </View>
+              ) : null}
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 6 }}>
                 <T style={{ fontWeight: '700' }}>Farmer share</T>
                 <T style={{ fontWeight: '800', color: c.farmer < 0 ? colors.bad : colors.ink }}>₹ {fmt(c.farmer)}</T>
@@ -85,17 +115,24 @@ export default function NewInvoice() {
             </Row>
           </Card>
           <Card title="Dates and documents">
-            <Row>
-              <DateField label="Invoice A" value={rec.dA} onChange={set('dA')} />
-              <DateField label="Invoice B" value={rec.dB} onChange={set('dB')} />
-              <DateField label="Delivery challan" value={rec.dC} onChange={set('dC')} />
-            </Row>
+            <View style={{ gap: 12 }}>
+              <View style={{ flexDirection: 'row', gap: 12, overflow: 'hidden' }}>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <DateField label="Invoice A" value={rec.dA} onChange={set('dA')} style={{ flexGrow: 0, flexBasis: 'auto', minWidth: 0 }} />
+                </View>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <DateField label="Invoice B" value={rec.dB} onChange={set('dB')} style={{ flexGrow: 0, flexBasis: 'auto', minWidth: 0 }} />
+                </View>
+              </View>
+              <DateField label="Delivery challan" value={rec.dC} onChange={set('dC')} style={{ flexBasis: 'auto', minWidth: 0 }} />
+            </View>
             <View style={{ marginTop: 12 }}>
               {Object.keys(DOC_TYPES).map((t) => (
                 <Check key={t} label={DOC_TYPES[t]} value={types[t]} onChange={(v) => setTypes((s) => ({ ...s, [t]: v }))} />
               ))}
             </View>
-            <Button label="Generate and print" onPress={generate} style={{ marginTop: 16, paddingVertical: 13 }} />
+            <Button label="Save" kind="secondary" onPress={save} style={{ marginTop: 16, paddingVertical: 13 }} />
+            <Button label="Generate and print" onPress={generate} style={{ marginTop: 8, paddingVertical: 13 }} />
           </Card>
         </View>
         <View style={{ flex: wide ? 1 : undefined, width: wide ? undefined : '100%', minWidth: 0 }}>

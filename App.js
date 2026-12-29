@@ -14,10 +14,31 @@ import History from './src/screens/History';
 import Kits from './src/screens/Kits';
 import Settings from './src/screens/Settings';
 
+import SavedHistory from './src/screens/SavedHistory';
+import InvoiceHistory from './src/screens/InvoiceHistory';
+import CashReceipt from './src/screens/CashReceipt';
+
 function Root() {
   const { data, auth, user, toast } = useApp();
   const [stage, setStage] = useState('landing'); // landing -> login -> app
-  const [section, setSection] = useState('dashboard');
+
+  const pathToSection = () => {
+    const p = window.location.pathname.replace(/^\//, '') || 'dashboard';
+    const valid = ['dashboard','new','bulk','history','cash-receipt','kits','settings','saved-history','invoice-history'];
+    return valid.includes(p) ? p : 'dashboard';
+  };
+  const [section, setSection] = useState(pathToSection);
+
+  const go = (s) => {
+    window.history.pushState(null, '', '/' + s);
+    setSection(s);
+  };
+
+  React.useEffect(() => {
+    const onPop = () => setSection(pathToSection());
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
 
   if (!data || auth === undefined) {
     return (
@@ -30,14 +51,17 @@ function Root() {
   let body;
   if (user) {
     const screens = {
-      dashboard: <Dashboard go={setSection} />,
+      dashboard: <Dashboard go={go} />,
       new: <NewInvoice />,
       bulk: <Bulk />,
       history: <History />,
+      'cash-receipt': <CashReceipt />,
       kits: <Kits />,
       settings: <Settings />,
+      'saved-history': <SavedHistory />,
+      'invoice-history': <InvoiceHistory />,
     };
-    body = <Shell section={section} go={setSection}>{screens[section]}</Shell>;
+    body = <Shell section={section} go={go}>{screens[section]}</Shell>;
   } else if (stage === 'login') {
     body = <Login onBack={() => setStage('landing')} />;
   } else {

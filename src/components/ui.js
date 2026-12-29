@@ -165,18 +165,18 @@ export function DateField({ label, value, onChange, style }) {
     if (iso) { setBad(false); onChange(iso); setTxt(isoToDMY(iso)); } else setBad(true);
   };
   return (
-    <View style={[{ flexGrow: 1, flexBasis: 140, minWidth: 0 }, style]}>
+    <View style={[{ flexGrow: 1, flexBasis: 180, minWidth: 0 }, style]}>
       {label ? <T style={styles.label}>{label}</T> : null}
-      <View style={{ flexDirection: 'row', gap: 6 }}>
+      <View style={{ flexDirection: 'row', gap: 6, minWidth: 0 }}>
         <TextInput
           value={txt}
           onChangeText={(t) => { setTxt(t); if (dmyToISO(t)) { setBad(false); onChange(dmyToISO(t)); } }}
           onBlur={() => commit(txt)}
           placeholder="DD-MM-YYYY"
           placeholderTextColor="#9aa79d"
-          style={[styles.input, { flex: 1 }, bad && { borderColor: colors.bad }, Platform.OS === 'web' && { outlineStyle: 'none' }]}
+          style={[styles.input, { flex: 1, minWidth: 0 }, bad && { borderColor: colors.bad }, Platform.OS === 'web' && { outlineStyle: 'none' }]}
         />
-        <Pressable onPress={() => onChange(todayISO())} style={[styles.input, { justifyContent: 'center', paddingHorizontal: 10 }]}>
+        <Pressable onPress={() => onChange(todayISO())} style={[styles.input, { width: 58, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 0, flexShrink: 0 }]}>
           <T style={{ fontSize: 12, color: colors.brand, fontWeight: '600' }}>Today</T>
         </Pressable>
       </View>

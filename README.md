@@ -7,9 +7,9 @@ all data on that computer. Nothing is sent to any server.
 ## Run it (no installation of packages needed)
 1. Install Node.js (https://nodejs.org), once.
 2. Windows: double-click `START.bat`.  Mac/Linux: run `./start.sh`.
-3. The app opens at http://localhost:4173. Keep the black window open while you work.
+3. The app opens at http://localhost:8081. Keep the black window open while you work.
 
-Always open the app at the same address (http://localhost:4173) in the same browser.
+Always open the app at the same address (http://localhost:8081) in the same browser.
 Your data is saved against that address. A different address or browser starts empty.
 
 ## First use

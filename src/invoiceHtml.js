@@ -7,6 +7,7 @@ export const DOC_TYPES = {
   A: 'Invoice A (GOI copy)',
   B: 'Tax invoice B (GOK copy)',
   DC: 'Delivery challan',
+  CR: 'Cash Receipt',
 };
 
 const CSS = `
@@ -110,13 +111,73 @@ ${words}
   return `<section class="doc">${header}${to}${farmer}${items}${footer}</section>`;
 }
 
+const RECEIPT_CSS = `
+*{box-sizing:border-box}
+html,body{margin:0;background:#fff}
+body{font-family:Arial,Helvetica,sans-serif;color:#000;font-size:11px}
+.rcpt{width:148mm;margin:0 auto;border:2px solid #000;page-break-after:always;break-after:page;background:#fff}
+.rcpt:last-child{page-break-after:auto;break-after:auto}
+.rhead{display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:2px solid #000}
+.rhead img{width:20mm;height:auto;flex:none}
+.rco{flex:1;text-align:center;line-height:1.7}
+.rtitle{text-align:center;font-size:13px;font-weight:700;letter-spacing:1px;padding:5px 0;border-bottom:1px solid #000;background:#f0f0f0}
+.rbody{padding:8px 12px}
+.rrow{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px dotted #bbb}
+.rrow:last-child{border-bottom:none}
+.rlabel{font-weight:700;min-width:38mm}
+.ramt{font-size:15px;font-weight:700;text-align:center;padding:7px 0;border:1.5px solid #000;margin:8px 0;letter-spacing:0.5px}
+.rwords{font-size:10px;font-style:italic;padding:3px 6px;border:1px solid #ccc;background:#fafafa;margin-bottom:8px}
+.rsign{display:flex;justify-content:space-between;padding:10px 12px 8px;border-top:1px solid #000;margin-top:4px}
+.rsign div{text-align:center;font-size:10px}
+.rsign div span{display:block;border-top:1px solid #000;margin-top:18px;padding-top:2px}
+@page{size:A5;margin:6mm}
+@media screen{body{background:#cfd6cc;padding:12px}.rcpt{margin:0 auto 14px}}
+@media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+`;
+
+export function receiptHTML(e, co) {
+  const { rec, kit, inv, dc, gst } = e;
+  const c = calcInvoice(rec, kit, gst);
+  const date = isoToDMY(rec.dA);
+  const logo = co.logo ? `<img src="${esc(co.logo)}" alt="">` : '';
+  const row = (label, val) => `<div class="rrow"><span class="rlabel">${label}</span><span>${esc(val)}</span></div>`;
+  return `<section class="rcpt">
+<div class="rhead">${logo}<div class="rco"><div style="font-size:13px;font-weight:700">${esc(co.name)}</div><div>${esc(co.a1)}, ${esc(co.a2)}</div><div>GST: ${esc(co.gst)} &nbsp;|&nbsp; ${esc(co.contact)}</div></div></div>
+<div class="rtitle">CASH RECEIPT</div>
+<div class="rbody">
+${row('Receipt No', inv + ' / ' + dc)}
+${row('Date', date)}
+${row('Farmer Name', rec.farmer)}
+${row('Farmer ID', rec.fid)}
+${row('Village', rec.village)}
+${row('Sanction No', rec.sanction)}
+${row('Kit', kit.name + (kit.size ? '  (' + kit.size + ')' : ''))}
+${row('Recipient', rec.recipient)}
+<div class="ramt">&#8377; ${fmt(c.net)}</div>
+<div class="rwords">${amountInWords(c.net / 100)}</div>
+${row('Farmer Share', '\u20B9 ' + fmt(c.farmer))}
+${row('GOI Subsidy', '\u20B9 ' + fmt(c.goi))}
+${row('GOK Subsidy', '\u20B9 ' + fmt(c.gok))}
+</div>
+<div class="rsign"><div><span>Receiver Signature</span></div><div>For, ${esc(co.signFor)}<span>Authorised Signatory</span></div></div>
+</section>`;
+}
+
 // A complete printable page for one or more invoice entries.
-// entries: [{ rec, kit, inv, dc }]  types: ['A','B','DC']
+// entries: [{ rec, kit, inv, dc }]  types: ['A','B','DC','CR']
 export function buildPrintPage(entries, types, co, gst, zoom) {
+  const hasCR = types.includes('CR');
+  const otherTypes = types.filter((t) => t !== 'CR');
   const body = entries
-    .map((e) => types.map((t) => docHTML(e.rec, e.kit, t, { inv: e.inv, dc: e.dc }, co, e.gst != null ? e.gst : gst)).join(''))
+    .map((e) => {
+      const ep = { ...e, gst: e.gst != null ? e.gst : gst };
+      return [
+        ...otherTypes.map((t) => docHTML(ep.rec, ep.kit, t, { inv: ep.inv, dc: ep.dc }, co, ep.gst)),
+        ...(hasCR ? [receiptHTML(ep, co)] : []),
+      ].join('');
+    })
     .join('');
-  // zoom is only used for the on-screen preview so the A4 page fits its panel; printing never uses it
+  const css = hasCR && !otherTypes.length ? RECEIPT_CSS : CSS + (hasCR ? RECEIPT_CSS.replace(/@page[^}]*}/,'').replace(/@media screen[^}]*}/,'').replace(/@media print[^}]*}/,'') : '');
   const fit = zoom ? `@media screen{body{zoom:${zoom}}}` : '';
-  return `<!doctype html><html><head><meta charset="utf-8"><title>KAI invoices</title><style>${CSS}${fit}</style></head><body>${body}</body></html>`;
+  return `<!doctype html><html><head><meta charset="utf-8"><title>KAI invoices</title><style>${css}${fit}</style></head><body>${body}</body></html>`;
 }

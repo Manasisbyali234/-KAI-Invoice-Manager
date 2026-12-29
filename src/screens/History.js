@@ -5,7 +5,7 @@ import InvoicePreview from '../components/InvoicePreview';
 import { colors } from '../theme';
 import { useApp } from '../store';
 import { fmt, calcInvoice, isoToDMY } from '../calc';
-import { saveTextFile, toCSV } from '../files';
+import { saveTextFile, toCSV, saveExcelFile } from '../files';
 
 export default function History() {
   const { data, update, printEntries, entryToPrintable, showToast } = useApp();
@@ -27,18 +27,22 @@ export default function History() {
 
   const pr = (e, t) => printEntries([e], t).catch(() => showToast('Could not open the print window.', 'bad'));
 
+  const H = ['invoice', 'dc', 'date_a', 'date_b', 'date_dc', 'farmer', 'fid', 'sanction_no', 'village', 'batch_no', 'kit', 'goi', 'gok', 'net', 'farmer_share'];
+  const buildRows = () => [H, ...data.hist.map((e) => {
+    const c = calcInvoice(e.rec, data.snaps[e.snap], e.gst);
+    return [e.inv, e.dc, e.rec.dA, e.rec.dB, e.rec.dC, e.rec.farmer, e.rec.fid, e.rec.sanction, e.rec.village, e.rec.batch, e.rec.kit, c.goi / 100, c.gok / 100, c.net / 100, c.farmer / 100];
+  })];
+
   const exportCsv = async () => {
-    const h = ['invoice', 'dc', 'date_a', 'date_b', 'date_dc', 'farmer', 'fid', 'sanction_no', 'village', 'batch_no', 'kit', 'goi', 'gok', 'net', 'farmer_share'];
-    const body = data.hist.map((e) => {
-      const c = calcInvoice(e.rec, data.snaps[e.snap], e.gst);
-      return [e.inv, e.dc, e.rec.dA, e.rec.dB, e.rec.dC, e.rec.farmer, e.rec.fid, e.rec.sanction, e.rec.village, e.rec.batch, e.rec.kit, c.goi / 100, c.gok / 100, c.net / 100, c.farmer / 100];
-    });
-    await saveTextFile('KAI invoices.csv', toCSV([h, ...body]), 'text/csv');
+    const rows = buildRows();
+    await saveTextFile('KAI invoices.csv', toCSV(rows), 'text/csv');
   };
+
+  const exportXlsx = () => saveExcelFile('KAI invoices.xlsx', buildRows());
 
   return (
     <View>
-      <PageHeader title="History" subtitle={`${data.hist.length} invoices created. Reprints always use the original numbers and rates.`} right={<Button label="Export list (CSV)" kind="secondary" onPress={exportCsv} />} />
+      <PageHeader title="History" subtitle={`${data.hist.length} invoices created. Reprints always use the original numbers and rates.`} right={<Row gap={8}><Button label="Export CSV" kind="secondary" onPress={exportCsv} /><Button label="Export Excel" kind="secondary" onPress={exportXlsx} /></Row>} />
       <Card pad={14}>
         <Field solo testID="hist-search" value={q} onChangeText={(t) => { setQ(t); setPage(0); }} placeholder="Search by invoice number, farmer, FID, village or sanction no" />
       </Card>
@@ -63,6 +67,7 @@ export default function History() {
                     <Button small kind="secondary" label="A" onPress={() => pr(r, ['A'])} />
                     <Button small kind="secondary" label="B" onPress={() => pr(r, ['B'])} />
                     <Button small kind="secondary" label="DC" onPress={() => pr(r, ['DC'])} />
+                    <Button small kind="secondary" label="Receipt" onPress={() => pr(r, ['CR'])} />
                     <Button small kind="danger" label="Delete" onPress={() => setDel(r)} />
                   </Row>
                 ),

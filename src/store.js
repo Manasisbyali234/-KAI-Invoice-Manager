@@ -105,12 +105,15 @@ export function AppProvider({ children }) {
   };
 
   // Gives each record its own invoice and challan number, in order, and stores it.
+  // recs: array of rec objects, or array of { rec, manualInv } objects for manual invoice numbers.
   const createInvoices = (recs) => {
     const created = [];
     update((d) => {
       const newSnaps = { ...d.snaps };
       const newHist = [];
-      recs.forEach((rec) => {
+      recs.forEach((item) => {
+        const rec = item && item.rec !== undefined ? item.rec : item;
+        const manualInv = item && item.rec !== undefined ? item.manualInv : undefined;
         const kit = d.kits.find((k) => k.name.toLowerCase() === String(rec.kit || '').trim().toLowerCase()) || d.kits[0];
         const snapId = hashStr(kitKey(kit));
         if (!newSnaps[snapId]) newSnaps[snapId] = { name: kit.name, hsn: kit.hsn, size: kit.size, items: kit.items };
@@ -120,11 +123,11 @@ export function AppProvider({ children }) {
           rec: { ...rec, kit: kit.name },
           snap: snapId,
           gst: d.gst,
-          inv: d.num.prefix + d.num.inv,
+          inv: (manualInv && manualInv.trim()) ? manualInv.trim() : d.num.prefix + d.num.inv,
           dc: d.num.dc,
         };
         entry.net = calcInvoice(entry.rec, newSnaps[snapId], d.gst).net;
-        d.num.inv += 1;
+        if (!manualInv || !manualInv.trim()) d.num.inv += 1;
         d.num.dc += 1;
         newHist.unshift(entry);
         created.push(entry);
@@ -134,6 +137,27 @@ export function AppProvider({ children }) {
       return d;
     });
     return created;
+  };
+
+  // ----- saved farmer records (drafts, no invoice number yet) -----
+  const saveFarmerRecord = (rec, types) => {
+    const id = Date.now() + '-' + Math.random().toString(36).slice(2, 7);
+    update((d) => {
+      d.savedFarmerRecords = [{ id, rec, types, savedAt: new Date().toISOString() }, ...(d.savedFarmerRecords || [])];
+      return d;
+    });
+    return id;
+  };
+  const updateFarmerRecord = (id, rec, types) => {
+    update((d) => {
+      d.savedFarmerRecords = (d.savedFarmerRecords || []).map((r) =>
+        r.id === id ? { ...r, rec, types, updatedAt: new Date().toISOString() } : r
+      );
+      return d;
+    });
+  };
+  const deleteFarmerRecord = (id) => {
+    update((d) => { d.savedFarmerRecords = (d.savedFarmerRecords || []).filter((r) => r.id !== id); return d; });
   };
 
   const entryToPrintable = (e) => ({ rec: e.rec, kit: dataRef.current.snaps[e.snap], inv: e.inv, dc: e.dc, gst: e.gst });
@@ -147,6 +171,7 @@ export function AppProvider({ children }) {
     data, auth, user, toast, update, showToast,
     createAccount, login, logout, changePassword, resetEverything,
     blankRec, kitByName, createInvoices, printEntries, entryToPrintable,
+    saveFarmerRecord, updateFarmerRecord, deleteFarmerRecord,
     replaceAll: (d) => {
       dataRef.current = { ...freshData(), ...d };
       setData(dataRef.current);

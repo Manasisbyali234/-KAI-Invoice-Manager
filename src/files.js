@@ -100,6 +100,23 @@ export async function readRowsFromAsset(asset) {
   return parseCSV(await readText(asset));
 }
 
+export function saveExcelFile(name, rows) {
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Invoices');
+  const buf = XLSX.write(wb, { type: 'array', bookType: 'xlsx' });
+  if (Platform.OS === 'web') {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  } else {
+    Share.share({ url: URL.createObjectURL(new Blob([buf])), title: name });
+  }
+}
+
 export const csvCell = (v) => {
   v = String(v == null ? '' : v);
   return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;

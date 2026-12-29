@@ -7,6 +7,6 @@ if errorlevel 1 (
   exit /b 1
 )
 echo Starting KAI Invoice Manager. Keep this window open while you work.
-start "" cmd /c "timeout /t 2 >nul & start http://localhost:4173"
+start "" cmd /c "timeout /t 2 >nul & start http://localhost:8081"
 node scripts\serve.js
 pause
