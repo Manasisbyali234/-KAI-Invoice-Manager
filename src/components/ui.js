@@ -158,9 +158,98 @@ export function Confirm({ visible, title, body, confirmLabel = 'Confirm', danger
 
 // Date typed as DD-MM-YYYY, stored as YYYY-MM-DD.
 import { isoToDMY, dmyToISO, todayISO } from '../calc';
+
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DAYS = ['Su','Mo','Tu','We','Th','Fr','Sa'];
+
+const YEAR_RANGE = Array.from({ length: 21 }, (_, i) => new Date().getFullYear() - 5 + i);
+
+function CalendarPicker({ value, onSelect, onClose }) {
+  const base = value ? new Date(value + 'T00:00:00') : new Date();
+  const [year, setYear] = useState(base.getFullYear());
+  const [month, setMonth] = useState(base.getMonth());
+  const selISO = value || '';
+
+  const firstDay = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const cells = [];
+  for (let i = 0; i < firstDay; i++) cells.push(null);
+  for (let d = 1; d <= daysInMonth; d++) cells.push(d);
+
+  const prev = () => { if (month === 0) { setMonth(11); setYear(y => y - 1); } else setMonth(m => m - 1); };
+  const next = () => { if (month === 11) { setMonth(0); setYear(y => y + 1); } else setMonth(m => m + 1); };
+
+  const pick = (d) => {
+    const iso = `${year}-${String(month + 1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    onSelect(iso);
+    onClose();
+  };
+
+  return (
+    <Modal transparent visible animationType="fade" onRequestClose={onClose}>
+      <Pressable style={styles.backdrop} onPress={onClose}>
+        <Pressable style={[styles.sheet, { padding: 16, maxWidth: 320 }]} onPress={e => e.stopPropagation?.()}>
+          {/* prev / next nav */}
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+            <Pressable onPress={prev} style={{ padding: 6 }}><T style={{ fontSize: 18, color: colors.brand }}>‹</T></Pressable>
+            <T style={{ fontWeight: '700', fontSize: 15 }}>{MONTHS[month]} {year}</T>
+            <Pressable onPress={next} style={{ padding: 6 }}><T style={{ fontSize: 18, color: colors.brand }}>›</T></Pressable>
+          </View>
+          {/* month selector */}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginBottom: 8, borderBottomWidth: 1, borderBottomColor: colors.line, paddingBottom: 10 }}>
+            {MONTHS.map((m, i) => (
+              <Pressable key={m} onPress={() => setMonth(i)}
+                style={({ hovered }) => [{ paddingVertical: 4, paddingHorizontal: 6, borderRadius: 5,
+                  backgroundColor: i === month ? colors.brand : hovered ? colors.brandSoft : 'transparent' }]}>
+                <T style={{ fontSize: 11, fontWeight: i === month ? '700' : '400', color: i === month ? '#fff' : colors.ink }}>{m.slice(0,3)}</T>
+              </Pressable>
+            ))}
+          </View>
+          {/* year selector */}
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }}>
+            <View style={{ flexDirection: 'row', gap: 4 }}>
+              {YEAR_RANGE.map(y => (
+                <Pressable key={y} onPress={() => setYear(y)}
+                  style={({ hovered }) => [{ paddingVertical: 4, paddingHorizontal: 8, borderRadius: 5,
+                    backgroundColor: y === year ? colors.brand : hovered ? colors.brandSoft : 'transparent' }]}>
+                  <T style={{ fontSize: 12, fontWeight: y === year ? '700' : '400', color: y === year ? '#fff' : colors.ink }}>{y}</T>
+                </Pressable>
+              ))}
+            </View>
+          </ScrollView>
+          {/* day headers */}
+          <View style={{ flexDirection: 'row', marginBottom: 4 }}>
+            {DAYS.map(d => <View key={d} style={{ flex: 1, alignItems: 'center' }}><T style={{ fontSize: 11, fontWeight: '700', color: colors.muted }}>{d}</T></View>)}
+          </View>
+          {/* day grid */}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+            {cells.map((d, i) => {
+              if (!d) return <View key={`e${i}`} style={{ width: `${100/7}%` }} />;
+              const iso = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+              const sel = iso === selISO;
+              return (
+                <Pressable key={iso} onPress={() => pick(d)}
+                  style={({ hovered }) => [{ width: `${100/7}%`, alignItems: 'center', paddingVertical: 7, borderRadius: 6,
+                    backgroundColor: sel ? colors.brand : hovered ? colors.brandSoft : 'transparent' }]}>
+                  <T style={{ fontSize: 13, fontWeight: sel ? '700' : '400', color: sel ? '#fff' : colors.ink }}>{d}</T>
+                </Pressable>
+              );
+            })}
+          </View>
+          <Pressable onPress={() => { onSelect(todayISO()); onClose(); }}
+            style={{ marginTop: 12, alignItems: 'center', paddingVertical: 8, borderRadius: 6, backgroundColor: colors.brandSoft }}>
+            <T style={{ color: colors.brand, fontWeight: '600', fontSize: 13 }}>Today</T>
+          </Pressable>
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
 export function DateField({ label, value, onChange, style }) {
   const [txt, setTxt] = useState(isoToDMY(value));
   const [bad, setBad] = useState(false);
+  const [showCal, setShowCal] = useState(false);
   useEffect(() => { setTxt(isoToDMY(value)); setBad(false); }, [value]);
   const commit = (t) => {
     const iso = dmyToISO(t);
@@ -178,11 +267,15 @@ export function DateField({ label, value, onChange, style }) {
           placeholderTextColor="#9aa79d"
           style={[styles.input, { flex: 1, minWidth: 0 }, bad && { borderColor: colors.bad }, Platform.OS === 'web' && { outlineStyle: 'none' }]}
         />
-        <Pressable onPress={() => onChange(todayISO())} style={[styles.input, { width: 58, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 0, flexShrink: 0 }]}>
+        <Pressable onPress={() => setShowCal(true)} style={[styles.input, { width: 38, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 0, flexShrink: 0 }]}>
+          <T style={{ fontSize: 16 }}>📅</T>
+        </Pressable>
+        <Pressable onPress={() => onChange(todayISO())} style={[styles.input, { width: 50, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 0, flexShrink: 0 }]}>
           <T style={{ fontSize: 12, color: colors.brand, fontWeight: '600' }}>Today</T>
         </Pressable>
       </View>
       {bad ? <T style={{ color: colors.bad, fontSize: 12, marginTop: 3 }}>Use DD-MM-YYYY</T> : null}
+      {showCal && <CalendarPicker value={value} onSelect={onChange} onClose={() => setShowCal(false)} />}
     </View>
   );
 }
