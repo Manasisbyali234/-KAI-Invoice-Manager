@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
-import { View } from 'react-native';
+import { View, useWindowDimensions } from 'react-native';
 import { T, Card, PageHeader, Button, Field, Row, Dropdown, Confirm } from '../components/ui';
-import { colors } from '../theme';
+import { colors, BP } from '../theme';
 import { useApp } from '../store';
 import { fmt, calcInvoice } from '../calc';
 
 export default function Kits() {
   const { data, update, showToast } = useApp();
+  const { width } = useWindowDimensions();
+  const sm = width < BP.md;
   const [idx, setIdx] = useState(0);
   const [del, setDel] = useState(false);
   const i = Math.min(idx, data.kits.length - 1);
@@ -24,7 +26,7 @@ export default function Kits() {
 
   return (
     <View>
-      <PageHeader title="Kits and items" subtitle="Each kit is a set of goods printed on the invoice. Add other sizes such as 63mm or 90mm as new kits." right={<Button label="New kit" onPress={newKit} />} />
+      <PageHeader title="Kits and items" subtitle="Each kit is a set of goods printed on the invoice." right={<Button label="New kit" onPress={newKit} />} />
       <Card title="Kit">
         <Row style={{ alignItems: 'flex-end' }}>
           <Field label="Kit name (printed on invoice)" value={kit.name} onChangeText={setKit('name')} style={{ flexBasis: 360 }} />
@@ -40,16 +42,31 @@ export default function Kits() {
         <Card title={`Items  ·  sub total ₹ ${fmt(total.sub)}`} right={<Button small label="Add item" onPress={addItem} />}>
           <View style={{ gap: 10 }}>
             {kit.items.map((it, n) => (
-              <Row key={n} gap={10} style={{ alignItems: 'flex-end' }}>
-                <Field label={n === 0 ? 'SN' : ''} value={it.sn} onChangeText={setItem(n, 'sn')} style={{ flexBasis: 60, flexGrow: 0 }} />
-                <Field label={n === 0 ? 'Description' : ''} value={it.desc} onChangeText={setItem(n, 'desc')} style={{ flexBasis: 320, flexGrow: 3 }} />
-                <Field label={n === 0 ? 'Qty' : ''} value={it.qty} onChangeText={setItem(n, 'qty')} keyboardType="numeric" style={{ flexBasis: 80, flexGrow: 0 }} />
-                <Field label={n === 0 ? 'Rate ₹' : ''} value={it.rate} onChangeText={setItem(n, 'rate')} keyboardType="numeric" style={{ flexBasis: 110, flexGrow: 0 }} />
-                <View style={{ width: 110, height: 40, justifyContent: 'center' }}>
-                  <T style={{ textAlign: 'right', fontWeight: '600' }}>{fmt(total.rows[n] ? total.rows[n].amt : 0)}</T>
+              sm ? (
+                <View key={n} style={{ borderWidth: 1, borderColor: colors.line, borderRadius: 8, padding: 12, gap: 8 }}>
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                    <Field label="SN" value={it.sn} onChangeText={setItem(n, 'sn')} style={{ flexBasis: 60, flexGrow: 0 }} />
+                    <Field label="Qty" value={it.qty} onChangeText={setItem(n, 'qty')} keyboardType="numeric" style={{ flexBasis: 80, flexGrow: 0 }} />
+                    <Field label="Rate ₹" value={it.rate} onChangeText={setItem(n, 'rate')} keyboardType="numeric" style={{ flexBasis: 110, flexGrow: 0 }} />
+                    <View style={{ justifyContent: 'flex-end', paddingBottom: 2 }}>
+                      <T style={{ fontWeight: '600', fontSize: 13 }}>{fmt(total.rows[n] ? total.rows[n].amt : 0)}</T>
+                    </View>
+                  </View>
+                  <Field label="Description" value={it.desc} onChangeText={setItem(n, 'desc')} style={{ flexBasis: '100%' }} />
+                  <Button small kind="danger" label="Remove item" onPress={() => rmItem(n)} />
                 </View>
-                <Button small kind="danger" label="Remove" onPress={() => rmItem(n)} style={{ height: 40 }} />
-              </Row>
+              ) : (
+                <Row key={n} gap={10} style={{ alignItems: 'flex-end' }}>
+                  <Field label={n === 0 ? 'SN' : ''} value={it.sn} onChangeText={setItem(n, 'sn')} style={{ flexBasis: 60, flexGrow: 0 }} />
+                  <Field label={n === 0 ? 'Description' : ''} value={it.desc} onChangeText={setItem(n, 'desc')} style={{ flexBasis: 320, flexGrow: 3 }} />
+                  <Field label={n === 0 ? 'Qty' : ''} value={it.qty} onChangeText={setItem(n, 'qty')} keyboardType="numeric" style={{ flexBasis: 80, flexGrow: 0 }} />
+                  <Field label={n === 0 ? 'Rate ₹' : ''} value={it.rate} onChangeText={setItem(n, 'rate')} keyboardType="numeric" style={{ flexBasis: 110, flexGrow: 0 }} />
+                  <View style={{ width: 110, height: 40, justifyContent: 'center' }}>
+                    <T style={{ textAlign: 'right', fontWeight: '600' }}>{fmt(total.rows[n] ? total.rows[n].amt : 0)}</T>
+                  </View>
+                  <Button small kind="danger" label="Remove" onPress={() => rmItem(n)} style={{ height: 40 }} />
+                </Row>
+              )
             ))}
           </View>
           <T style={{ color: colors.muted, fontSize: 12, marginTop: 14 }}>

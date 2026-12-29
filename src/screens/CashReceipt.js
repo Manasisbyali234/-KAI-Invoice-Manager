@@ -9,7 +9,7 @@ export default function CashReceipt() {
   const { data, blankRec, kitByName, createInvoices, printEntries, update, showToast } = useApp();
   const [showForm, setShowForm] = useState(false);
   const [rec, setRec] = useState(() => blankRec());
-  const [editEntry, setEditEntry] = useState(null); // entry being edited
+  const [editEntry, setEditEntry] = useState(null);
   const [editRec, setEditRec] = useState(null);
   const [q, setQ] = useState('');
   const [page, setPage] = useState(0);
@@ -93,14 +93,15 @@ export default function CashReceipt() {
       <View style={{ marginTop: 14 }}>
         <Card pad={0}>
           <Table
+            mobileCard
             minWidth={900}
             empty={data.hist.length ? 'No invoice matches your search.' : 'Nothing yet. Add one above.'}
             columns={[
               { key: 'inv', label: 'Invoice', flex: 1, render: (r) => <T style={{ fontWeight: '700' }}>{r.inv}</T> },
-              { key: 'dc', label: 'DC', flex: 0.5 },
+              { key: 'dc', label: 'DC', flex: 0.5, mobileHide: true },
               { key: 'date', label: 'Date', flex: 0.9 },
               { key: 'farmer', label: 'Farmer', flex: 2, render: (r) => <T numberOfLines={1}>{r.rec.farmer}</T> },
-              { key: 'village', label: 'Village', flex: 1.5, render: (r) => <T numberOfLines={1}>{r.rec.village}</T> },
+              { key: 'village', label: 'Village', flex: 1.5, mobileHide: true, render: (r) => <T numberOfLines={1}>{r.rec.village}</T> },
               { key: 'net', label: 'Net', flex: 1, align: 'right', render: (r) => <T style={{ textAlign: 'right', fontWeight: '600' }}>{fmt(r.net)}</T> },
               {
                 key: 'a', label: 'Action', flex: 1.6,
@@ -115,8 +116,8 @@ export default function CashReceipt() {
             rows={rows}
           />
           {pages > 1 ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 12 }}>
-              <T style={{ color: colors.muted }}>Page {cur + 1} of {pages}  ·  {list.length} results</T>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 12, flexWrap: 'wrap', gap: 8 }}>
+              <T style={{ color: colors.muted }}>Page {cur + 1} of {pages} · {list.length} results</T>
               <Row gap={8}>
                 <Button small kind="secondary" label="Previous" disabled={cur === 0} onPress={() => setPage(cur - 1)} />
                 <Button small kind="secondary" label="Next" disabled={cur >= pages - 1} onPress={() => setPage(cur + 1)} />

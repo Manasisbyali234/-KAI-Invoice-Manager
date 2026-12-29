@@ -42,15 +42,16 @@ export default function Dashboard({ go }) {
         right={<Button label="View all" kind="ghost" small onPress={() => go('history')} />}
       >
         <Table
+          mobileCard
           empty="No invoices yet. Create one with New invoice, or upload a farmer list."
           columns={[
             { key: 'inv', label: 'Invoice', flex: 1.1, render: (r) => <T style={{ fontWeight: '700' }}>{r.inv}</T> },
-            { key: 'dc', label: 'DC', flex: 0.6 },
+            { key: 'dc', label: 'DC', flex: 0.6, mobileHide: true },
             { key: 'date', label: 'Date', flex: 1 },
             { key: 'farmerName', label: 'Farmer', flex: 2 },
             { key: 'net', label: 'Net amount', flex: 1.2, align: 'right', render: (r) => <T style={{ textAlign: 'right', fontWeight: '600' }}>₹ {fmt(r.net)}</T> },
             {
-              key: 'p', label: '', flex: 1.2,
+              key: 'a', label: '', flex: 1.2,
               render: (r) => (
                 <Button label="Reprint" small kind="secondary" onPress={() => printEntries([r], ['A', 'B', 'DC']).catch(() => showToast('Could not open print.', 'bad'))} />
               ),
@@ -60,10 +61,10 @@ export default function Dashboard({ go }) {
         />
       </Card>
       <View style={{ marginTop: 18 }}>
-        <Card title="Your data" >
+        <Card title="Your data">
           <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
             <Pill label="Stored on this computer only" />
-            <T style={{ color: colors.muted, flex: 1, minWidth: 220 }}>Export a backup from Settings regularly. Clearing browser data would remove the invoice list.</T>
+            <T style={{ color: colors.muted, flex: 1, minWidth: 180 }}>Export a backup from Settings regularly. Clearing browser data would remove the invoice list.</T>
             <Button label="Go to backup" kind="secondary" small onPress={() => go('settings')} />
           </View>
         </Card>

@@ -1,14 +1,16 @@
 import React, { useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { View, useWindowDimensions } from 'react-native';
 import { T, Card, PageHeader, Button, Field, Row, Table, Confirm, Pill } from '../components/ui';
 import InvoicePreview from '../components/InvoicePreview';
-import { colors } from '../theme';
+import { colors, BP } from '../theme';
 import { useApp } from '../store';
 import { fmt, calcInvoice, isoToDMY } from '../calc';
 import { saveTextFile, toCSV, saveExcelFile } from '../files';
 
 export default function History() {
   const { data, update, printEntries, entryToPrintable, showToast } = useApp();
+  const { width } = useWindowDimensions();
+  const sm = width < BP.sm;
   const [q, setQ] = useState('');
   const [page, setPage] = useState(0);
   const [del, setDel] = useState(null);
@@ -42,21 +44,33 @@ export default function History() {
 
   return (
     <View>
-      <PageHeader title="History" subtitle={`${data.hist.length} invoices created. Reprints always use the original numbers and rates.`} right={<Row gap={8}><Button label="Export CSV" kind="secondary" onPress={exportCsv} /><Button label="Export Excel" kind="secondary" onPress={exportXlsx} /></Row>} />
+      <PageHeader
+        title="History"
+        subtitle={`${data.hist.length} invoices created.`}
+        right={
+          <Row gap={8}>
+            {!sm && <Button label="Export CSV" kind="secondary" onPress={exportCsv} />}
+            {!sm && <Button label="Export Excel" kind="secondary" onPress={exportXlsx} />}
+            {sm && <Button label="CSV" kind="secondary" small onPress={exportCsv} />}
+            {sm && <Button label="Excel" kind="secondary" small onPress={exportXlsx} />}
+          </Row>
+        }
+      />
       <Card pad={14}>
         <Field solo testID="hist-search" value={q} onChangeText={(t) => { setQ(t); setPage(0); }} placeholder="Search by invoice number, farmer, FID, village or sanction no" />
       </Card>
       <View style={{ marginTop: 14 }}>
         <Card pad={0}>
           <Table
+            mobileCard
             minWidth={980}
             empty={data.hist.length ? 'No invoice matches your search.' : 'Nothing yet. Invoices appear here after you generate them.'}
             columns={[
               { key: 'inv', label: 'Invoice', flex: 1, render: (r) => <T style={{ fontWeight: '700' }}>{r.inv}</T> },
-              { key: 'dc', label: 'DC', flex: 0.5 },
+              { key: 'dc', label: 'DC', flex: 0.5, mobileHide: true },
               { key: 'date', label: 'Date', flex: 0.9 },
               { key: 'farmerName', label: 'Farmer', flex: 1.8 },
-              { key: 'fid', label: 'FID', flex: 1.6, render: (r) => <T numberOfLines={1}>{r.rec.fid}</T> },
+              { key: 'fid', label: 'FID', flex: 1.6, mobileHide: true, render: (r) => <T numberOfLines={1}>{r.rec.fid}</T> },
               { key: 'net', label: 'Net', flex: 1, align: 'right', render: (r) => <T style={{ textAlign: 'right', fontWeight: '600' }}>{fmt(r.net)}</T> },
               {
                 key: 'a', label: 'Actions', flex: 3.4,
@@ -76,8 +90,8 @@ export default function History() {
             rows={rows}
           />
           {pages > 1 ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 12 }}>
-              <T style={{ color: colors.muted }}>Page {cur + 1} of {pages}  ·  {list.length} results</T>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 12, flexWrap: 'wrap', gap: 8 }}>
+              <T style={{ color: colors.muted }}>Page {cur + 1} of {pages} · {list.length} results</T>
               <Row gap={8}>
                 <Button small kind="secondary" label="Previous" disabled={cur === 0} onPress={() => setPage(cur - 1)} />
                 <Button small kind="secondary" label="Next" disabled={cur >= pages - 1} onPress={() => setPage(cur + 1)} />

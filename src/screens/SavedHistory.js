@@ -39,12 +39,7 @@ export default function SavedHistory() {
   };
 
   if (editing) {
-    return (
-      <NewInvoice
-        savedDraft={editing}
-        onSaved={() => setEditing(null)}
-      />
-    );
+    return <NewInvoice savedDraft={editing} onSaved={() => setEditing(null)} />;
   }
 
   return (
@@ -64,14 +59,15 @@ export default function SavedHistory() {
       <View style={{ marginTop: 14 }}>
         <Card pad={0}>
           <Table
+            mobileCard
             minWidth={980}
             empty={records.length ? 'No record matches your search.' : 'Nothing saved yet. Fill a farmer form and click Save.'}
             columns={[
               { key: 'farmer', label: 'Farmer', flex: 1.8, render: (r) => <T style={{ fontWeight: '700' }} numberOfLines={1}>{r.rec.farmer}</T> },
-              { key: 'fid', label: 'FID', flex: 1.6, render: (r) => <T numberOfLines={1}>{r.rec.fid}</T> },
-              { key: 'sanction', label: 'Sanction No', flex: 1.6, render: (r) => <T numberOfLines={1}>{r.rec.sanction}</T> },
+              { key: 'fid', label: 'FID', flex: 1.6, mobileHide: true, render: (r) => <T numberOfLines={1}>{r.rec.fid}</T> },
+              { key: 'sanction', label: 'Sanction No', flex: 1.6, mobileHide: true, render: (r) => <T numberOfLines={1}>{r.rec.sanction}</T> },
               { key: 'village', label: 'Village', flex: 1.2, render: (r) => <T numberOfLines={1}>{r.rec.village}</T> },
-              { key: 'kit', label: 'Kit', flex: 1.4, render: (r) => <T numberOfLines={1}>{r.rec.kit}</T> },
+              { key: 'kit', label: 'Kit', flex: 1.4, mobileHide: true, render: (r) => <T numberOfLines={1}>{r.rec.kit}</T> },
               {
                 key: 'net', label: 'Net Amt', flex: 0.9, align: 'right',
                 render: (r) => {
@@ -83,7 +79,7 @@ export default function SavedHistory() {
                 },
               },
               {
-                key: 'savedAt', label: 'Saved', flex: 1,
+                key: 'savedAt', label: 'Saved', flex: 1, mobileHide: true,
                 render: (r) => <T style={{ color: colors.muted, fontSize: 12 }}>{isoToDMY(r.savedAt?.slice(0, 10))}</T>,
               },
               {
@@ -100,8 +96,8 @@ export default function SavedHistory() {
             rows={rows}
           />
           {pages > 1 ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 12 }}>
-              <T style={{ color: colors.muted }}>Page {cur + 1} of {pages}  ·  {list.length} results</T>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 12, flexWrap: 'wrap', gap: 8 }}>
+              <T style={{ color: colors.muted }}>Page {cur + 1} of {pages} · {list.length} results</T>
               <Row gap={8}>
                 <Button small kind="secondary" label="Previous" disabled={cur === 0} onPress={() => setPage(cur - 1)} />
                 <Button small kind="secondary" label="Next" disabled={cur >= pages - 1} onPress={() => setPage(cur + 1)} />
@@ -111,29 +107,28 @@ export default function SavedHistory() {
         </Card>
       </View>
 
-      {/* View / Reprint modal */}
       {view ? (
         <Modal transparent visible animationType="fade" onRequestClose={() => setView(null)}>
-          <View style={{ flex: 1, backgroundColor: 'rgba(10,25,16,0.45)', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
+          <View style={{ flex: 1, backgroundColor: 'rgba(10,25,16,0.45)', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
             <View style={{ backgroundColor: '#fff', borderRadius: 14, width: '100%', maxWidth: 860, overflow: 'hidden', maxHeight: '92%' }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 18, borderBottomWidth: 1, borderBottomColor: colors.line }}>
-                <View>
-                  <T style={{ fontSize: 17, fontWeight: '700' }}>{view.rec.farmer}</T>
-                  <T style={{ color: colors.muted, fontSize: 12 }}>FID: {view.rec.fid}  ·  Sanction: {view.rec.sanction}  ·  Village: {view.rec.village}</T>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 16, borderBottomWidth: 1, borderBottomColor: colors.line, flexWrap: 'wrap', gap: 8 }}>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <T style={{ fontSize: 16, fontWeight: '700' }} numberOfLines={1}>{view.rec.farmer}</T>
+                  <T style={{ color: colors.muted, fontSize: 12 }} numberOfLines={1}>FID: {view.rec.fid} · {view.rec.village}</T>
                 </View>
                 <Button small kind="secondary" label="Close" onPress={() => setView(null)} />
               </View>
-              <View style={{ padding: 18 }}>
+              <View style={{ padding: 16 }}>
                 <InvoicePreview
                   entry={{ rec: view.rec, kit: kitByName(view.rec.kit), inv: data.num.prefix + data.num.inv, dc: data.num.dc, gst: data.gst }}
                   types={['A']}
                   co={data.co}
                   gst={data.gst}
-                  height={380}
+                  height={340}
                 />
                 <T style={{ color: colors.muted, fontSize: 12, marginTop: 6 }}>Preview shows Invoice A. Numbers are assigned when you print.</T>
               </View>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, padding: 18, paddingTop: 0, borderTopWidth: 1, borderTopColor: colors.line }}>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, padding: 16, paddingTop: 0, borderTopWidth: 1, borderTopColor: colors.line }}>
                 <Button label="Print all (A + B + DC)" onPress={() => printRecord(view, ['A', 'B', 'DC'])} />
                 {Object.keys(DOC_TYPES).map((t) => (
                   <Button key={t} kind="secondary" label={`Print ${t}`} onPress={() => printRecord(view, [t])} />
@@ -152,11 +147,7 @@ export default function SavedHistory() {
         body="This removes the saved record permanently. This cannot be undone."
         confirmLabel="Delete record"
         onCancel={() => setDel(null)}
-        onConfirm={() => {
-          deleteFarmerRecord(del.id);
-          showToast('Record deleted.');
-          setDel(null);
-        }}
+        onConfirm={() => { deleteFarmerRecord(del.id); showToast('Record deleted.'); setDel(null); }}
       />
     </View>
   );

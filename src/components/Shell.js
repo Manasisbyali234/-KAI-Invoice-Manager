@@ -72,6 +72,7 @@ function Sidebar({ section, go, onClose }) {
 export default function Shell({ section, go, children }) {
   const { width } = useWindowDimensions();
   const wide = width >= 920;
+  const sm = width < 480;
   const [open, setOpen] = useState(false);
   const label = SECTIONS.flatMap((g) => g.items).find((i) => i.key === section)?.label;
   return (
@@ -79,14 +80,14 @@ export default function Shell({ section, go, children }) {
       {wide ? <Sidebar section={section} go={go} /> : null}
       <View style={{ flex: 1, minWidth: 0 }}>
         {!wide ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.sidebar, paddingHorizontal: 14, paddingVertical: 12 }}>
-            <Pressable onPress={() => setOpen(true)} accessibilityLabel="Open menu" style={{ padding: 6 }}>
-              <T style={{ color: '#fff', fontSize: 22, lineHeight: 22 }}>☰</T>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.sidebar, paddingHorizontal: 14, paddingVertical: 10 }}>
+            <Pressable onPress={() => setOpen(true)} accessibilityLabel="Open menu" style={{ padding: 8, marginRight: 2 }}>
+              <T style={{ color: '#fff', fontSize: 20, lineHeight: 20 }}>☰</T>
             </Pressable>
-            <T style={{ color: '#fff', fontWeight: '700', fontSize: 16 }}>{label}</T>
+            <T style={{ color: '#fff', fontWeight: '700', fontSize: 15, flex: 1 }} numberOfLines={1}>{label}</T>
           </View>
         ) : null}
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: wide ? 32 : 16, paddingBottom: 60, maxWidth: 1280, width: '100%', alignSelf: 'center' }}>
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: wide ? 32 : sm ? 12 : 16, paddingBottom: 60, maxWidth: 1280, width: '100%', alignSelf: 'center' }}>
           {children}
         </ScrollView>
       </View>

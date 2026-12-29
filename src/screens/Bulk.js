@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { View, Pressable } from 'react-native';
+import { View, Pressable, useWindowDimensions } from 'react-native';
 import { T, Card, PageHeader, Button, Row, Check, DateField, Table, Pill } from '../components/ui';
 import { colors } from '../theme';
 import { useApp } from '../store';
@@ -20,6 +20,8 @@ COLS.forEach((c) => c.slice(1).forEach((a) => (ALIAS[norm(a)] = c[0])));
 
 export default function Bulk() {
   const { data, blankRec, kitByName, createInvoices, printEntries, showToast } = useApp();
+  const { width } = useWindowDimensions();
+  const sm = width < 480;
   const [rows, setRows] = useState(null);
   const [fileName, setFileName] = useState('');
   const [dates, setDates] = useState({ dA: todayISO(), dB: todayISO(), dC: todayISO() });
@@ -91,7 +93,7 @@ export default function Bulk() {
   const n = rows ? rows.length : 0;
   return (
     <View>
-      <PageHeader title="Bulk upload" subtitle="One row per farmer. Every row gets its own invoice and delivery challan number." right={<Button label="Download template (CSV)" kind="secondary" onPress={template} />} />
+      <PageHeader title="Bulk upload" subtitle={sm ? 'One row per farmer.' : 'One row per farmer. Every row gets its own invoice and delivery challan number.'} right={<Button label={sm ? 'Template' : 'Download template (CSV)'} kind="secondary" onPress={template} />} />
       <Card title="1. Choose your file">
         <Pressable onPress={choose} style={({ hovered }) => ({ borderWidth: 2, borderStyle: 'dashed', borderColor: hovered ? colors.brand : colors.line, borderRadius: 12, padding: 28, alignItems: 'center', backgroundColor: hovered ? colors.brandSoft : '#fbfdfb' })}>
           <T style={{ fontWeight: '700', fontSize: 15 }}>{fileName ? `Loaded ${fileName}` : 'Click to choose a .csv or .xlsx file'}</T>
@@ -105,6 +107,7 @@ export default function Bulk() {
         <View style={{ gap: 18, marginTop: 18 }}>
           <Card title={`2. Check the rows (${n})`} pad={0} right={bad ? <Pill label={`${bad} need a look`} kind="warn" /> : <Pill label="All rows OK" />}>
             <Table
+              mobileCard
               minWidth={900}
               columns={[
                 { key: 'n', label: '#', flex: 0.4 },

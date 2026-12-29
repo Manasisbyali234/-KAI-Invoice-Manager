@@ -41,6 +41,9 @@ export const font = Platform.select({
 
 export const radius = { sm: 6, md: 10, lg: 14 };
 
+// Breakpoints
+export const BP = { sm: 480, md: 768, lg: 920, xl: 1180 };
+
 export const shadow = Platform.select({
   web: { boxShadow: '0 1px 3px rgba(15,23,42,0.08), 0 4px 16px rgba(15,23,42,0.06)' },
   default: { elevation: 2 },

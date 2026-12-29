@@ -11,6 +11,7 @@ export default function NewInvoice({ savedDraft, onSaved }) {
   const { data, blankRec, kitByName, createInvoices, printEntries, showToast, saveFarmerRecord, updateFarmerRecord } = useApp();
   const { width } = useWindowDimensions();
   const wide = width >= 1180;
+  const sm = width < 480;
   const [rec, setRec] = useState(() => savedDraft ? { ...savedDraft.rec } : blankRec());
   const [types, setTypes] = useState(savedDraft ? { ...savedDraft.types } : { A: true, B: true, DC: true });
   const [draftId] = useState(savedDraft ? savedDraft.id : null);
@@ -55,8 +56,8 @@ export default function NewInvoice({ savedDraft, onSaved }) {
     <View>
       <PageHeader
         title="New invoice"
-        subtitle={`This will be ${resolvedInv}, delivery challan ${entry.dc}. Numbers are issued automatically when you print.`}
-        right={[<Button key="e" label="Fill example" kind="secondary" onPress={example} />, <Button key="c" label="Clear" kind="secondary" onPress={() => setRec(blankRec())} />]}
+        subtitle={sm ? `Next: ${resolvedInv}` : `This will be ${resolvedInv}, delivery challan ${entry.dc}. Numbers are issued automatically when you print.`}
+        right={[<Button key="e" label={sm ? 'Example' : 'Fill example'} kind="secondary" onPress={example} />, <Button key="c" label="Clear" kind="secondary" onPress={() => setRec(blankRec())} />]}
       />
       <View style={{ flexDirection: wide ? 'row' : 'column', gap: 18, alignItems: 'flex-start' }}>
         <View style={{ width: wide ? 480 : '100%', gap: 18 }}>
@@ -137,7 +138,7 @@ export default function NewInvoice({ savedDraft, onSaved }) {
         </View>
         <View style={{ flex: wide ? 1 : undefined, width: wide ? undefined : '100%', minWidth: 0 }}>
           <Card title="Preview" pad={12}>
-            <InvoicePreview entry={entry} types={picked.length ? picked : ['A']} co={data.co} gst={data.gst} height={wide ? 1000 : 760} />
+            <InvoicePreview entry={entry} types={picked.length ? picked : ['A']} co={data.co} gst={data.gst} height={wide ? 1000 : sm ? 480 : 760} />
           </Card>
         </View>
       </View>

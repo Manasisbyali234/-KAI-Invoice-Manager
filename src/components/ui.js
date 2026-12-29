@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, TextInput, Pressable, Modal, ScrollView, StyleSheet, Platform } from 'react-native';
-import { colors, font, radius, shadow } from '../theme';
+import { View, Text, TextInput, Pressable, Modal, ScrollView, StyleSheet, Platform, useWindowDimensions } from 'react-native';
+import { colors, font, radius, shadow, BP } from '../theme';
 
 export const T = ({ style, children, ...p }) => (
   <Text {...p} style={[{ fontFamily: font, color: colors.ink, fontSize: 14 }, style]}>
@@ -23,13 +23,15 @@ export function Card({ title, right, children, style, pad = 18 }) {
 }
 
 export function PageHeader({ title, subtitle, right }) {
+  const { width } = useWindowDimensions();
+  const sm = width < BP.sm;
   return (
-    <View style={styles.pageHead}>
-      <View style={{ flex: 1, minWidth: 220 }}>
-        <T style={styles.h1}>{title}</T>
-        {subtitle ? <T style={{ color: colors.muted, marginTop: 4 }}>{subtitle}</T> : null}
+    <View style={[styles.pageHead, sm && { flexDirection: 'column', alignItems: 'flex-start' }]}>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <T style={[styles.h1, sm && { fontSize: 20 }]}>{title}</T>
+        {subtitle ? <T style={{ color: colors.muted, marginTop: 4, fontSize: sm ? 12 : 14 }}>{subtitle}</T> : null}
       </View>
-      {right ? <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>{right}</View> : null}
+      {right ? <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', marginTop: sm ? 10 : 0 }}>{right}</View> : null}
     </View>
   );
 }
@@ -186,17 +188,53 @@ export function DateField({ label, value, onChange, style }) {
 }
 
 export function Stat({ label, value, sub, tone }) {
+  const { width } = useWindowDimensions();
+  const sm = width < BP.sm;
   return (
-    <View style={[styles.card, { flexGrow: 1, flexBasis: 190, padding: 16 }]}>
-      <T style={{ color: colors.muted, fontSize: 12, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.6 }}>{label}</T>
-      <T style={{ fontSize: 26, fontWeight: '700', marginTop: 6, color: tone || colors.ink }}>{value}</T>
-      {sub ? <T style={{ color: colors.muted, fontSize: 12, marginTop: 2 }}>{sub}</T> : null}
+    <View style={[styles.card, { flexGrow: 1, flexBasis: sm ? '45%' : 190, padding: sm ? 12 : 16 }]}>
+      <T style={{ color: colors.muted, fontSize: 11, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.6 }}>{label}</T>
+      <T style={{ fontSize: sm ? 20 : 26, fontWeight: '700', marginTop: 4, color: tone || colors.ink }}>{value}</T>
+      {sub ? <T style={{ color: colors.muted, fontSize: 11, marginTop: 2 }}>{sub}</T> : null}
     </View>
   );
 }
 
-// Simple table: columns [{key,label,flex,align,render}]
-export function Table({ columns, rows, empty = 'Nothing here yet.', minWidth = 720 }) {
+// Simple table: columns [{key,label,flex,align,render,mobileLabel,mobileHide}]
+export function Table({ columns, rows, empty = 'Nothing here yet.', minWidth = 720, mobileCard }) {
+  const { width } = useWindowDimensions();
+  const useMobile = mobileCard && width < BP.md;
+
+  if (useMobile) {
+    const visibleCols = columns.filter((c) => !c.mobileHide);
+    const [primary, ...rest] = visibleCols;
+    const actionCol = rest.find((c) => c.key === 'a');
+    const dataCols = rest.filter((c) => c.key !== 'a');
+    return (
+      <View>
+        {rows.length === 0 ? (
+          <T style={{ color: colors.muted, padding: 18 }}>{empty}</T>
+        ) : (
+          rows.map((r, i) => (
+            <View key={r.id || i} style={[styles.mCard, i > 0 && { borderTopWidth: 1, borderTopColor: colors.line }]}>
+              <View style={{ marginBottom: 8 }}>
+                {primary.render ? primary.render(r, i) : <T style={{ fontWeight: '700', fontSize: 15 }}>{String(r[primary.key] ?? '')}</T>}
+              </View>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: actionCol ? 10 : 0 }}>
+                {dataCols.map((c) => (
+                  <View key={c.key} style={{ minWidth: 80 }}>
+                    {c.mobileLabel !== false && <T style={{ fontSize: 10, color: colors.muted, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 2 }}>{c.label}</T>}
+                    {c.render ? c.render(r, i) : <T style={{ fontSize: 13 }} numberOfLines={1}>{String(r[c.key] ?? '')}</T>}
+                  </View>
+                ))}
+              </View>
+              {actionCol ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>{actionCol.render(r, i)}</View> : null}
+            </View>
+          ))
+        )}
+      </View>
+    );
+  }
+
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={Platform.OS === 'web'} contentContainerStyle={{ flexGrow: 1 }}>
       <View style={{ minWidth, flexGrow: 1 }}>
@@ -251,4 +289,5 @@ const styles = StyleSheet.create({
   tHead: { flexDirection: 'row', backgroundColor: '#f1f5ef', paddingVertical: 10, paddingHorizontal: 0, borderBottomWidth: 1, borderBottomColor: colors.line },
   th: { fontSize: 11, fontWeight: '700', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.6, paddingHorizontal: 8 },
   tRow: { flexDirection: 'row', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.line, minHeight: 44 },
+  mCard: { padding: 14, backgroundColor: colors.surface },
 });
