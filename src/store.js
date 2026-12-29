@@ -140,10 +140,10 @@ export function AppProvider({ children }) {
   };
 
   // ----- saved farmer records (drafts, no invoice number yet) -----
-  const saveFarmerRecord = (rec, types) => {
+  const saveFarmerRecord = (rec, types, manualInv) => {
     const id = Date.now() + '-' + Math.random().toString(36).slice(2, 7);
     update((d) => {
-      d.savedFarmerRecords = [{ id, rec, types, savedAt: new Date().toISOString() }, ...(d.savedFarmerRecords || [])];
+      d.savedFarmerRecords = [{ id, rec, types, manualInv: manualInv || '', savedAt: new Date().toISOString() }, ...(d.savedFarmerRecords || [])];
       return d;
     });
     return id;

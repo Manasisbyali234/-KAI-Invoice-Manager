@@ -17,6 +17,7 @@ import Settings from './src/screens/Settings';
 import SavedHistory from './src/screens/SavedHistory';
 import InvoiceHistory from './src/screens/InvoiceHistory';
 import CashReceipt from './src/screens/CashReceipt';
+import BatchInvoice from './src/screens/BatchInvoice';
 
 function Root() {
   const { data, auth, user, toast } = useApp();
@@ -24,7 +25,7 @@ function Root() {
 
   const pathToSection = () => {
     const p = window.location.pathname.replace(/^\//, '') || 'dashboard';
-    const valid = ['dashboard','new','bulk','history','cash-receipt','kits','settings','saved-history','invoice-history'];
+    const valid = ['dashboard','new','bulk','batch','history','cash-receipt','kits','settings','saved-history','invoice-history'];
     return valid.includes(p) ? p : 'dashboard';
   };
   const [section, setSection] = useState(pathToSection);
@@ -54,6 +55,7 @@ function Root() {
       dashboard: <Dashboard go={go} />,
       new: <NewInvoice />,
       bulk: <Bulk />,
+      batch: <BatchInvoice />,
       history: <History />,
       'cash-receipt': <CashReceipt />,
       kits: <Kits />,

@@ -16,6 +16,7 @@ export default function NewInvoice({ savedDraft, onSaved }) {
   const [types, setTypes] = useState(savedDraft ? { ...savedDraft.types } : { A: true, B: true, DC: true });
   const [draftId] = useState(savedDraft ? savedDraft.id : null);
   const [manualInv, setManualInv] = useState('');
+  const [batch, setBatch] = useState([]);
   const set = (k) => (v) => setRec((r) => ({ ...r, [k]: v }));
   const kit = kitByName(rec.kit);
   const picked = Object.keys(DOC_TYPES).filter((t) => types[t]);
@@ -42,14 +43,26 @@ export default function NewInvoice({ savedDraft, onSaved }) {
     onSaved && onSaved();
   };
 
-  const generate = async () => {
+  const addToBatch = () => {
     if (!rec.farmer.trim()) return showToast('Enter the farmer name first.', 'bad');
-    if (!picked.length) return showToast('Tick at least one document to print.', 'bad');
-    const [e] = createInvoices([{ rec, manualInv: manualInv.trim() }]);
+    setBatch((b) => [...b, { rec: { ...rec }, manualInv: manualInv.trim() }]);
     setRec(blankRec());
     setManualInv('');
-    showToast(`Created ${e.inv}`);
-    try { await printEntries([e], picked); } catch (err) { showToast('Saved, but the print window could not open. Reprint from History.', 'bad'); }
+    showToast('Added to batch.');
+  };
+
+  const removeFromBatch = (i) => setBatch((b) => b.filter((_, idx) => idx !== i));
+
+  const generateAll = async () => {
+    const all = batch.length ? batch : [{ rec, manualInv: manualInv.trim() }];
+    if (!all[0].rec.farmer.trim()) return showToast('Enter the farmer name first.', 'bad');
+    if (!picked.length) return showToast('Tick at least one document to print.', 'bad');
+    const made = createInvoices(all);
+    setBatch([]);
+    setRec(blankRec());
+    setManualInv('');
+    showToast(made.length > 1 ? `Created ${made.length} invoices` : `Created ${made[0].inv}`);
+    try { await printEntries([...made].reverse(), picked); } catch (err) { showToast('Saved, but the print window could not open. Reprint from History.', 'bad'); }
   };
 
   return (
@@ -133,10 +146,24 @@ export default function NewInvoice({ savedDraft, onSaved }) {
               ))}
             </View>
             <Button label="Save" kind="secondary" onPress={save} style={{ marginTop: 16, paddingVertical: 13 }} />
-            <Button label="Generate and print" onPress={generate} style={{ marginTop: 8, paddingVertical: 13 }} />
+            <Button label="Add to batch" kind="secondary" onPress={addToBatch} style={{ marginTop: 8, paddingVertical: 13 }} />
+            <Button label={batch.length ? `Generate all ${batch.length + 1} & print` : 'Generate and print'} onPress={generateAll} style={{ marginTop: 8, paddingVertical: 13 }} />
           </Card>
         </View>
-        <View style={{ flex: wide ? 1 : undefined, width: wide ? undefined : '100%', minWidth: 0 }}>
+        <View style={{ flex: wide ? 1 : undefined, width: wide ? undefined : '100%', minWidth: 0, gap: 18 }}>
+          {batch.length > 0 && (
+            <Card title={`Batch queue (${batch.length})`} right={<Button small label="Clear all" kind="secondary" onPress={() => setBatch([])} />}>
+              {batch.map((item, i) => (
+                <View key={i} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 7, borderBottomWidth: i < batch.length - 1 ? 1 : 0, borderBottomColor: colors.line }}>
+                  <View style={{ flex: 1 }}>
+                    <T style={{ fontWeight: '600' }}>{item.rec.farmer}</T>
+                    <T style={{ color: colors.muted, fontSize: 12 }}>{item.rec.village}{item.rec.fid ? ` · ${item.rec.fid}` : ''}</T>
+                  </View>
+                  <Button small label="Remove" kind="secondary" onPress={() => removeFromBatch(i)} />
+                </View>
+              ))}
+            </Card>
+          )}
           <Card title="Preview" pad={12}>
             <InvoicePreview entry={entry} types={picked.length ? picked : ['A']} co={data.co} gst={data.gst} height={wide ? 1000 : sm ? 480 : 760} />
           </Card>
@@ -145,3 +172,4 @@ export default function NewInvoice({ savedDraft, onSaved }) {
     </View>
   );
 }
+

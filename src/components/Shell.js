@@ -8,7 +8,8 @@ export const SECTIONS = [
   { group: 'Work', items: [
     { key: 'dashboard', label: 'Dashboard', icon: '▦' },
     { key: 'new', label: 'New invoice', icon: '＋' },
-    { key: 'bulk', label: 'Bulk upload', icon: '⇪' },
+    { key: 'bulk', label: 'Excel upload', icon: '⇪' },
+    { key: 'batch', label: 'Batch invoices', icon: '⊞' },
     { key: 'history', label: 'History', icon: '☰' },
     { key: 'cash-receipt', label: 'Cash Receipts', icon: '🧾' },
     { key: 'saved-history', label: 'Saved History', icon: '🗂' },
@@ -48,7 +49,13 @@ function Sidebar({ section, go, onClose }) {
           <T style={{ color: colors.sidebarInk, fontSize: 11 }} numberOfLines={1}>Manager</T>
         </View>
       </View>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 10 }}>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingHorizontal: 10, paddingBottom: 8 }}
+        showsVerticalScrollIndicator
+        indicatorStyle="white"
+        overScrollMode="never"
+      >
         {SECTIONS.map((g) => (
           <View key={g.group} style={{ marginBottom: 18 }}>
             <T style={{ color: '#475569', fontSize: 11, fontWeight: '700', letterSpacing: 1.2, textTransform: 'uppercase', paddingHorizontal: 14, marginBottom: 6 }}>{g.group}</T>
